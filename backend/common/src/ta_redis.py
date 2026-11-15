@@ -78,17 +78,6 @@ class RedisArchivist(RedisBase):
 
         return json.loads(reply)
 
-    def get_message(self, key: str) -> dict | None:
-        """
-        get message dict from redis
-        old json get message, only used for migration, to be removed later
-        """
-        reply = self.conn.execute_command("JSON.GET", self.NAME_SPACE + key)
-        if reply:
-            return json.loads(reply)
-
-        return {"status": False}
-
     def list_keys(self, query: str) -> list:
         """return all key matches"""
         reply = self.conn.execute_command(
@@ -147,13 +136,10 @@ class RedisQueue(RedisBase):
         """return total elements in list"""
         return self.conn.zcard(self.key)
 
-    def in_queue(self, element) -> str | bool:
-        """check if element is in list"""
+    def get_rank(self, element) -> int | None:
+        """get rank of element in queue"""
         result = self.conn.zrank(self.key, element)
-        if result is not None:
-            return "in_queue"
-
-        return False
+        return result
 
     def add(self, to_add: str) -> None:
         """add single item to queue"""
