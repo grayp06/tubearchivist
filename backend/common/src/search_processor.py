@@ -4,12 +4,20 @@ Functionality:
 - this is duplicated code from home.src.frontend.searching.SearchHandler
 """
 
+import os
 import urllib.parse
 
 from common.src.env_settings import EnvironmentSettings
 from common.src.helper import date_parser, get_duration_str
-from common.src.ta_redis import RedisArchivist
+from common.src.state_store import StateStore
 from download.src.thumbnails import ThumbManager
+
+# standard images of the frontend, used for channels without artwork
+DEFAULT_CHANNEL_ART = {
+    "banner": "/img/default-channel-banner.jpg",
+    "thumb": "/img/default-channel-icon.jpg",
+    "tvart": "/img/default-channel-art.jpg",
+}
 
 
 class SearchProcess:
@@ -41,7 +49,7 @@ class SearchProcess:
             return None
 
         query = f"{match_video_user_progress}:progress:*"
-        all_positions = RedisArchivist().list_items(query)
+        all_positions = StateStore().list_items(query)
         if not all_positions:
             return None
 
@@ -83,8 +91,6 @@ class SearchProcess:
     def _process_channel(channel_dict):
         """run on single channel"""
         channel_id = channel_dict["channel_id"]
-        cache_root = EnvironmentSettings().get_cache_root()
-        art_base = f"{cache_root}/channels/{channel_id}"
         date_str = date_parser(channel_dict["channel_last_refresh"])
         channel_dict.update(
             {
@@ -93,22 +99,30 @@ class SearchProcess:
             }
         )
 
-        if channel_dict.get("channel_banner_url"):
-            channel_dict["channel_banner_url"] = f"{art_base}_banner.jpg"
-        else:
-            channel_dict["channel_banner_url"] = None
-
-        if channel_dict.get("channel_thumb_url"):
-            channel_dict["channel_thumb_url"] = f"{art_base}_thumb.jpg"
-        else:
-            channel_dict["channel_thumb_url"] = None
-
-        if channel_dict.get("channel_tvart_url"):
-            channel_dict["channel_tvart_url"] = f"{art_base}_tvart.jpg"
-        else:
-            channel_dict["channel_tvart_url"] = None
+        for kind in DEFAULT_CHANNEL_ART:
+            key = f"channel_{kind}_url"
+            channel_dict[key] = SearchProcess._channel_art(
+                channel_id, kind, has_source=bool(channel_dict.get(key))
+            )
 
         return dict(sorted(channel_dict.items()))
+
+    @staticmethod
+    def _channel_art(channel_id: str, kind: str, has_source: bool) -> str:
+        """
+        url of channel art, never empty:
+        the cached image if there is one, the standard image if the
+        channel has no such artwork, so clients don't have to handle null
+        """
+        cache_root = EnvironmentSettings().get_cache_root()
+        file_name = f"{channel_id}_{kind}.jpg"
+        cache_path = os.path.join(
+            EnvironmentSettings.CACHE_DIR, "channels", file_name
+        )
+        if has_source or os.path.exists(cache_path):
+            return f"{cache_root}/channels/{file_name}"
+
+        return DEFAULT_CHANNEL_ART[kind]
 
     def _process_video(self, video_dict):
         """run on single video dict"""
