@@ -26,6 +26,9 @@ const SettingsNavigation = () => {
             <Link to={Routes.SettingsActions}>
               <h3>Actions</h3>
             </Link>
+            <Link to={Routes.SettingsActivity}>
+              <h3>Activity</h3>
+            </Link>
           </>
         )}
       </div>

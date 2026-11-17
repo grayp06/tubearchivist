@@ -1,5 +1,6 @@
 """base classes to inherit from"""
 
+from common.src.activity import set_request_user
 from common.src.index_client import IndexClient
 from common.src.index_generic import Pagination
 from common.src.search_processor import SearchProcess, process_aggs
@@ -48,6 +49,19 @@ class ApiBaseView(APIView):
         self.status_code = False
         self.context = False
         self.pagination_handler = False
+
+    def initial(self, request, *args, **kwargs):
+        """remember authenticated user for the activity log"""
+        super().initial(request, *args, **kwargs)
+        user = request.user
+        set_request_user(
+            user.get_username() if user.is_authenticated else None
+        )
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        """reset activity log user after the request"""
+        set_request_user(None)
+        return super().finalize_response(request, response, *args, **kwargs)
 
     def get_document(self, document_id, progress_match=None):
         """get single document from es"""

@@ -4,12 +4,15 @@ from common.serializers import (
     AsyncTaskResponseSerializer,
     ErrorResponseSerializer,
 )
+from common.src.activity import ActivityLog
 from common.views_base import AdminOnly, ApiBaseView
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework.response import Response
 from task.models import CustomPeriodicTask
 from task.serializers import (
+    ActivityListQuerySerializer,
+    ActivityListSerializer,
     CustomPeriodicTaskSerializer,
     TaskCreateDataSerializer,
     TaskIDDataSerializer,
@@ -171,6 +174,59 @@ class TaskIDView(ApiBaseView):
                 return Response(error.data, status=400)
 
             TaskCommand().kill(task_id)
+
+        return Response(status=204)
+
+
+class ActivityLogView(ApiBaseView):
+    """resolves to /api/task/activity/
+    GET: list activity log, newest first
+    DEL: clear finished entries from the activity log
+    """
+
+    permission_classes = [AdminOnly]
+    page_size = 50
+
+    @extend_schema(
+        parameters=[ActivityListQuerySerializer()],
+        responses={200: OpenApiResponse(ActivityListSerializer())},
+    )
+    def get(self, request):
+        """get activity log"""
+        query_serializer = ActivityListQuerySerializer(
+            data=request.query_params
+        )
+        query_serializer.is_valid(raise_exception=True)
+        validated_query = query_serializer.validated_data
+
+        page = validated_query.get("page", 1)
+        entries, total = ActivityLog().get_list(
+            page=page,
+            page_size=self.page_size,
+            status=validated_query.get("status"),
+            category=validated_query.get("category"),
+            trigger=validated_query.get("trigger"),
+        )
+        response = {
+            "data": entries,
+            "paginate": {
+                "current_page": page,
+                "page_size": self.page_size,
+                "total_hits": total,
+                "last_page": max((total - 1) // self.page_size + 1, 1),
+            },
+        }
+        serializer = ActivityListSerializer(response)
+
+        return Response(serializer.data)
+
+    @extend_schema(
+        responses={204: OpenApiResponse(description="activity log cleared")},
+    )
+    def delete(self, request):
+        """clear finished entries"""
+        # pylint: disable=unused-argument
+        ActivityLog().clear()
 
         return Response(status=204)
 

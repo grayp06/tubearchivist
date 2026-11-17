@@ -54,6 +54,58 @@ class TaskResultSerializer(serializers.Serializer):
     task_id = serializers.CharField()
 
 
+class ActivityItemSerializer(serializers.Serializer):
+    """serialize single activity log entry"""
+
+    id = serializers.IntegerField()
+    task_id = serializers.CharField(allow_null=True)
+    name = serializers.CharField()
+    title = serializers.CharField()
+    category = serializers.ChoiceField(choices=["task", "action"])
+    trigger = serializers.ChoiceField(choices=["user", "schedule", "system"])
+    username = serializers.CharField(allow_null=True)
+    status = serializers.ChoiceField(
+        choices=["busy", "running", "success", "failed", "stopped"]
+    )
+    detail = serializers.CharField(allow_null=True)
+    result = serializers.CharField(allow_null=True)
+    created = serializers.FloatField()
+    started = serializers.FloatField(allow_null=True)
+    finished = serializers.FloatField(allow_null=True)
+
+
+class ActivityPaginationSerializer(serializers.Serializer):
+    """serialize activity log pagination"""
+
+    current_page = serializers.IntegerField()
+    page_size = serializers.IntegerField()
+    total_hits = serializers.IntegerField()
+    last_page = serializers.IntegerField()
+
+
+class ActivityListSerializer(serializers.Serializer):
+    """serialize activity log list"""
+
+    data = ActivityItemSerializer(many=True)
+    paginate = ActivityPaginationSerializer()
+
+
+class ActivityListQuerySerializer(serializers.Serializer):
+    """serialize activity log query params"""
+
+    page = serializers.IntegerField(required=False, min_value=1, default=1)
+    status = serializers.ChoiceField(
+        choices=["busy", "running", "success", "failed", "stopped"],
+        required=False,
+    )
+    category = serializers.ChoiceField(
+        choices=["task", "action"], required=False
+    )
+    trigger = serializers.ChoiceField(
+        choices=["user", "schedule", "system"], required=False
+    )
+
+
 class TaskIDDataSerializer(serializers.Serializer):
     """serialize task by ID POST data"""
 

@@ -61,7 +61,7 @@ class Scheduler:
                     continue
 
                 print(f"[schedule] queue scheduled task {schedule.task}")
-                TaskQueue().enqueue(schedule.task)
+                TaskQueue().enqueue(schedule.task, trigger="schedule")
                 schedule.last_run_at = now
                 schedule.save(update_fields=["last_run_at"])
                 queued.append(schedule.task)

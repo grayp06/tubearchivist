@@ -4,6 +4,7 @@ from common.serializers import (
     AsyncTaskResponseSerializer,
     ErrorResponseSerializer,
 )
+from common.src.activity import ActivityLog
 from common.views_base import AdminOnly, ApiBaseView
 from download.serializers import (
     AddToDownloadListSerializer,
@@ -197,9 +198,14 @@ class DownloadApiListView(ApiBaseView):
             message += f" - filter by vid_type: {vid_type}"
 
         print(message)
-        PendingInteract(status=query_filter).delete_bulk(
-            channel_id=channel, vid_type=vid_type
-        )
+        with ActivityLog().track(
+            "delete_download_queue",
+            "Clear Download Queue",
+            detail=message.removeprefix("delete queue by "),
+        ):
+            PendingInteract(status=query_filter).delete_bulk(
+                channel_id=channel, vid_type=vid_type
+            )
 
         return Response(status=204)
 
@@ -293,7 +299,10 @@ class DownloadApiView(ApiBaseView):
         # pylint: disable=unused-argument
         """delete single video from queue"""
         print(f"{video_id}: delete from queue")
-        PendingInteract(video_id).delete_item()
+        with ActivityLog().track(
+            "delete_download", "Remove from Download Queue", detail=video_id
+        ):
+            PendingInteract(video_id).delete_item()
 
         return Response(status=204)
 

@@ -9,6 +9,7 @@ import time
 import uuid
 from datetime import datetime, timezone
 
+from common.src.activity import ActivityLog, log_safe
 from common.src.sqlite_conn import write_tx
 from common.src.state_store import StateBase
 
@@ -18,14 +19,23 @@ class TaskQueue(StateBase):
 
     EXPIRE: int = 60 * 60 * 24
 
-    def enqueue(self, name: str, kwargs: dict | None = None) -> str:
-        """add task to queue, returns task id"""
+    def enqueue(
+        self,
+        name: str,
+        kwargs: dict | None = None,
+        trigger: str | None = None,
+    ) -> str:
+        """
+        add task to queue, returns task id
+        trigger: user, schedule or system, guessed from context if not set
+        """
         task_id = str(uuid.uuid4())
         self.conn.execute(
             "INSERT INTO task (task_id, name, kwargs, state, created) "
             + "VALUES (?, ?, ?, 'QUEUED', ?)",
             (task_id, name, json.dumps(kwargs or {}), time.time()),
         )
+        log_safe(ActivityLog().add_task, task_id, name, kwargs, trigger)
 
         return task_id
 
@@ -46,6 +56,8 @@ class TaskQueue(StateBase):
                 + "WHERE task_id = ?",
                 (row[0],),
             )
+
+        log_safe(ActivityLog().task_started, row[0])
 
         return {
             "task_id": row[0],
@@ -106,11 +118,13 @@ class TaskQueue(StateBase):
     def retry(self, task_id: str, delay: int) -> None:
         """put started task back to the queue to run again after delay"""
         message = self._build_message(task_id, "RETRY", None, None)
+        run_after = time.time() + delay
         self.conn.execute(
             "UPDATE task SET state = 'QUEUED', retries = retries + 1, "
             + "run_after = ?, message = ?, pid = NULL WHERE task_id = ?",
-            (time.time() + delay, json.dumps(message), task_id),
+            (run_after, json.dumps(message), task_id),
         )
+        log_safe(ActivityLog().task_retry, task_id, run_after)
 
     def finish(
         self,
@@ -126,6 +140,7 @@ class TaskQueue(StateBase):
             + "pid = NULL WHERE task_id = ?",
             (json.dumps(message), time.time() + self.EXPIRE, task_id),
         )
+        log_safe(ActivityLog().task_finished, task_id, status, result)
 
     def _build_message(
         self,

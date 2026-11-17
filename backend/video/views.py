@@ -1,6 +1,7 @@
 """all API views for video endpoints"""
 
 from common.serializers import ErrorResponseSerializer
+from common.src.activity import FAILED, ActivityLog
 from common.src.helper import calc_is_watched
 from common.src.state_store import StateStore
 from common.src.watched import WatchState
@@ -101,11 +102,15 @@ class VideoApiView(ApiBaseView):
     def delete(self, request, video_id):
         # pylint: disable=unused-argument
         """delete video"""
-        try:
-            YoutubeVideo(video_id).delete_media_file()
-        except FileNotFoundError:
-            error = ErrorResponseSerializer({"error": "video not found"})
-            return Response(error.data, status=404)
+        with ActivityLog().track(
+            "delete_video", "Delete Video", detail=video_id
+        ) as outcome:
+            try:
+                YoutubeVideo(video_id).delete_media_file()
+            except FileNotFoundError:
+                outcome.update({"status": FAILED, "result": "not found"})
+                error = ErrorResponseSerializer({"error": "video not found"})
+                return Response(error.data, status=404)
 
         return Response(status=204)
 

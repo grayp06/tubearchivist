@@ -4,6 +4,7 @@ Functionality:
 - called by the dispatcher: python manage.py ta_task <task_id>
 """
 
+from common.src.activity import set_task_context
 from django.core.management.base import BaseCommand, CommandError
 from task.src.runner import get_task
 from task.src.task_queue import TaskQueue
@@ -25,6 +26,7 @@ class Command(BaseCommand):
         if not task:
             raise CommandError(f"task not found: {task_id}")
 
+        set_task_context(task_id)
         definition = get_task(task["name"])
         if not definition:
             queue.finish(task_id, "FAILURE", result="Unknown task")

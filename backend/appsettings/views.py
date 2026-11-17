@@ -21,6 +21,7 @@ from common.serializers import (
     AsyncTaskResponseSerializer,
     ErrorResponseSerializer,
 )
+from common.src.activity import FAILED, ActivityLog
 from common.src.state_store import StateStore
 from common.views_base import AdminOnly, AdminWriteOnly, ApiBaseView
 from django.conf import settings
@@ -141,7 +142,13 @@ class BackupApiView(ApiBaseView):
         """delete backup file"""
         # pylint: disable=unused-argument
 
-        backup_file = IndexBackup().delete_file(filename)
+        with ActivityLog().track(
+            "delete_backup", "Delete Backup", detail=filename
+        ) as outcome:
+            backup_file = IndexBackup().delete_file(filename)
+            if not backup_file:
+                outcome.update({"status": FAILED, "result": "not found"})
+
         if not backup_file:
             error = ErrorResponseSerializer({"error": "file not found"})
             return Response(error.data, status=404)
@@ -422,7 +429,13 @@ class SnapshotApiView(ApiBaseView):
     def post(request, snapshot_id):
         """restore snapshot"""
         # pylint: disable=unused-argument
-        response = IndexSnapshot().restore_all(snapshot_id)
+        with ActivityLog().track(
+            "restore_snapshot", "Restore Snapshot", detail=snapshot_id
+        ) as outcome:
+            response = IndexSnapshot().restore_all(snapshot_id)
+            if not response:
+                outcome.update({"status": FAILED, "result": "restore failed"})
+
         if not response:
             error = ErrorResponseSerializer(
                 {"error": "failed to restore snapshot"}
@@ -442,7 +455,13 @@ class SnapshotApiView(ApiBaseView):
     def delete(request, snapshot_id):
         """delete snapshot from index"""
         # pylint: disable=unused-argument
-        response = IndexSnapshot().delete_single_snapshot(snapshot_id)
+        with ActivityLog().track(
+            "delete_snapshot", "Delete Snapshot", detail=snapshot_id
+        ) as outcome:
+            response = IndexSnapshot().delete_single_snapshot(snapshot_id)
+            if not response:
+                outcome.update({"status": FAILED, "result": "delete failed"})
+
         if not response:
             error = ErrorResponseSerializer(
                 {"error": "failed to delete snapshot"}

@@ -37,6 +37,24 @@ CREATE TABLE IF NOT EXISTS task (
     expires REAL
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS task_state ON task (state, created);
+CREATE TABLE IF NOT EXISTS activity (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    task_id TEXT,
+    name TEXT NOT NULL,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL,
+    trigger TEXT NOT NULL,
+    username TEXT,
+    status TEXT NOT NULL,
+    detail TEXT,
+    result TEXT,
+    created REAL NOT NULL,
+    started REAL,
+    finished REAL
+);
+CREATE INDEX IF NOT EXISTS activity_created ON activity (created);
+CREATE INDEX IF NOT EXISTS activity_task ON activity (task_id);
+CREATE INDEX IF NOT EXISTS activity_finished ON activity (finished);
 """
 
 

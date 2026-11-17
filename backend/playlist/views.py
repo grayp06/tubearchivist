@@ -6,6 +6,7 @@ from common.serializers import (
     AsyncTaskResponseSerializer,
     ErrorResponseSerializer,
 )
+from common.src.activity import ActivityLog
 from common.views_base import AdminWriteOnly, ApiBaseView
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from playlist.serializers import (
@@ -125,7 +126,10 @@ class PlaylistCustomApiListView(ApiBaseView):
         custom_name = validated_data["playlist_name"]
         playlist_id = f"TA_playlist_{uuid.uuid4()}"
         custom_playlist = YoutubePlaylist(playlist_id)
-        custom_playlist.create(custom_name)
+        with ActivityLog().track(
+            "create_playlist", "Create Custom Playlist", detail=custom_name
+        ):
+            custom_playlist.create(custom_name)
 
         response_serializer = PlaylistSerializer(custom_playlist.json_data)
 
@@ -250,9 +254,15 @@ class PlaylistApiView(ApiBaseView):
 
         json_data = None
         if subscribed is not None:
-            json_data = YoutubePlaylist(playlist_id).change_subscribe(
-                new_subscribe_state=subscribed
-            )
+            action = "subscribe" if subscribed else "unsubscribe"
+            with ActivityLog().track(
+                f"{action}_playlist",
+                f"{action.title()} Playlist",
+                detail=playlist_id,
+            ):
+                json_data = YoutubePlaylist(playlist_id).change_subscribe(
+                    new_subscribe_state=subscribed
+                )
 
         if sort_order:
             json_data = YoutubePlaylist(playlist_id).change_sort_order(
@@ -286,9 +296,14 @@ class PlaylistApiView(ApiBaseView):
 
         delete_videos = validated_query.get("delete_videos", False)
 
+        title = "Delete Playlist"
         if delete_videos:
-            YoutubePlaylist(playlist_id).delete_videos_playlist()
-        else:
-            YoutubePlaylist(playlist_id).delete_metadata()
+            title += " and Videos"
+
+        with ActivityLog().track("delete_playlist", title, detail=playlist_id):
+            if delete_videos:
+                YoutubePlaylist(playlist_id).delete_videos_playlist()
+            else:
+                YoutubePlaylist(playlist_id).delete_metadata()
 
         return Response(status=204)

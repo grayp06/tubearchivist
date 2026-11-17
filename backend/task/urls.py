@@ -20,6 +20,11 @@ urlpatterns = [
         name="api-task-id",
     ),
     path(
+        "activity/",
+        views.ActivityLogView.as_view(),
+        name="api-activity-log",
+    ),
+    path(
         "schedule/",
         views.ScheduleListView.as_view(),
         name="api-schedule-list",

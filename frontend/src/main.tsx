@@ -15,6 +15,7 @@ import SettingsDashboard from './pages/SettingsDashboard';
 import Video from './pages/Video';
 import Login from './pages/Login';
 import SettingsActions from './pages/SettingsActions';
+import SettingsActivity from './pages/SettingsActivity';
 import SettingsApplication from './pages/SettingsApplication';
 import SettingsScheduling from './pages/SettingsScheduling';
 import SettingsUser from './pages/SettingsUser';
@@ -122,6 +123,10 @@ const router = createBrowserRouter(
         {
           path: Routes.SettingsActions,
           element: <SettingsActions />,
+        },
+        {
+          path: Routes.SettingsActivity,
+          element: <SettingsActivity />,
         },
         {
           path: Routes.SettingsApplication,

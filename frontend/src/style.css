@@ -1347,6 +1347,111 @@ video:-webkit-full-screen {
 }
 
 /* tablet */
+/* activity log */
+.activity-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 15px;
+}
+
+.activity-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.activity-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.activity-table th,
+.activity-table td {
+  padding: 6px 8px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--accent-font-dark);
+}
+
+.activity-table th {
+  color: var(--accent-font-light);
+  white-space: nowrap;
+}
+
+.activity-title {
+  display: block;
+  min-width: 160px;
+}
+
+.activity-detail {
+  display: block;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.85em;
+  color: var(--accent-font-dark);
+}
+
+.activity-nowrap {
+  white-space: nowrap;
+}
+
+.activity-muted {
+  color: var(--accent-font-dark);
+  font-style: italic;
+}
+
+.activity-result {
+  max-width: 300px;
+  word-break: break-word;
+}
+
+.activity-status {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+.activity-status-busy {
+  color: var(--accent-font-light);
+  animation: activity-pulse 1.5s ease-in-out infinite;
+}
+
+.activity-status-running {
+  color: var(--accent-font-light);
+  background-color: var(--highlight-bg-transparent);
+}
+
+.activity-status-success {
+  color: var(--accent-font-dark);
+}
+
+.activity-status-failed {
+  color: var(--highlight-error-light);
+}
+
+.activity-status-stopped {
+  color: var(--main-font);
+  opacity: 0.7;
+}
+
+@keyframes activity-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.activity-pagination {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 15px;
+}
+
 @media screen and (max-width: 1000px), screen and (max-height: 850px) {
   .boxed-content,
   .boxed-content.boxed-4,

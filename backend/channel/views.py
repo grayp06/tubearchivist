@@ -12,6 +12,7 @@ from channel.serializers import (
 from channel.src.index import YoutubeChannel, channel_overwrites
 from channel.src.nav import ChannelNav
 from common.serializers import ErrorResponseSerializer
+from common.src.activity import FAILED, ActivityLog
 from common.src.urlparser import Parser
 from common.views_base import AdminWriteOnly, ApiBaseView
 from drf_spectacular.utils import (
@@ -91,7 +92,12 @@ class ChannelApiListView(ApiBaseView):
     def _unsubscribe(channel_id: str):
         """unsubscribe"""
         print(f"[{channel_id}] unsubscribe from channel")
-        YoutubeChannel(channel_id).change_subscribe(new_subscribe_state=False)
+        with ActivityLog().track(
+            "unsubscribe_channel", "Unsubscribe Channel", detail=channel_id
+        ):
+            YoutubeChannel(channel_id).change_subscribe(
+                new_subscribe_state=False
+            )
 
 
 class ChannelApiView(ApiBaseView):
@@ -146,9 +152,15 @@ class ChannelApiView(ApiBaseView):
 
         subscribed = validated_data.get("channel_subscribed")
         if subscribed is not None:
-            YoutubeChannel(channel_id).change_subscribe(
-                new_subscribe_state=subscribed
-            )
+            action = "subscribe" if subscribed else "unsubscribe"
+            with ActivityLog().track(
+                f"{action}_channel",
+                f"{action.title()} Channel",
+                detail=channel_id,
+            ):
+                YoutubeChannel(channel_id).change_subscribe(
+                    new_subscribe_state=subscribed
+                )
 
         overwrites = validated_data.get("channel_overwrites")
         if overwrites:
@@ -169,11 +181,14 @@ class ChannelApiView(ApiBaseView):
     def delete(self, request, channel_id):
         # pylint: disable=unused-argument
         """delete channel"""
-        try:
-            YoutubeChannel(channel_id).delete_channel()
-            return Response(status=204)
-        except FileNotFoundError:
-            pass
+        with ActivityLog().track(
+            "delete_channel", "Delete Channel", detail=channel_id
+        ) as outcome:
+            try:
+                YoutubeChannel(channel_id).delete_channel()
+                return Response(status=204)
+            except FileNotFoundError:
+                outcome.update({"status": FAILED, "result": "not found"})
 
         error = ErrorResponseSerializer({"error": "channel not found"})
         return Response(error.data, status=404)
